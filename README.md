@@ -3,10 +3,14 @@
 A Dynamic Island for the MacBook notch, a system dashboard in the menu bar, and widgets on the lock screen.
 
 - **Version:** 1.2.0
-- **Requires:** macOS 14 or later, Apple Silicon. Developed and tested on macOS 27.
 - **Interactive demo:** [freethenotch.nqnhut92.top](https://freethenotch.nqnhut92.top)
-- **Docs:** [Screenshots](docs/GALLERY.md) · [Settings](docs/SETTINGS.md) · [Feature guide](docs/FEATURES.md) · [Technical Design](docs/TECHNICAL_DESIGN.md)
 - **Support:** [Ko-fi](https://ko-fi.com/nqnhut92) · [Vietnam QR](https://freethenotch.nqnhut92.top/#support-vn)
+
+## Tech Stack
+
+- **Language & UI:** Swift 5, SwiftUI hosted in AppKit (`NSWindow` / `NSPanel`)
+- **Runtime & Storage:** macOS 14+ (Apple Silicon, hardened runtime, non-sandboxed); local-only persistence via `UserDefaults` and `Application Support` (no backend or database)
+- **Dependencies & Testing:** `lottie-ios` (Swift Package Manager), Apple system frameworks, Swift Testing (`FreeTheNotchTests`)
 
 ## Features
 
@@ -22,19 +26,42 @@ A Dynamic Island for the MacBook notch, a system dashboard in the menu bar, and 
 
 ![Open notch with music controls, sample calendar event and reminder, and battery levels](docs/images/notch-home.png)
 
-Try the [interactive web demo](https://freethenotch.nqnhut92.top), or see the [screenshots](docs/GALLERY.md), [Settings gallery](docs/SETTINGS.md) and [feature & privacy guide](docs/FEATURES.md).
+## Prerequisites & Quick Start
 
-## Install
+**Install prebuilt app:**
 
 1. Download `FreeTheNotch-<version>.zip` from the [latest release](https://github.com/nqnhut92/FreeTheNotch/releases/latest), unzip it, and move `FreeTheNotch.app` into **Applications**.
 2. First launch is blocked because the app is not notarized: click **Done**, then open **System Settings → Privacy & Security → Open Anyway**.
 3. Grant permissions only for the features you enable (see [Permissions](docs/FEATURES.md#permissions)); for Claude quota, run `claude auth login` once in Terminal.
 
-To update, quit FreeTheNotch (right-click the menu bar icon → Quit) and replace the app in Applications. To build from source, open `FreeTheNotch.xcodeproj`, set your Team under **Signing & Capabilities**, and archive via **Product → Archive → Distribute App → Custom → Copy App**.
+To update, quit FreeTheNotch (right-click the menu bar icon → Quit) and replace the app in Applications.
 
-## Development
+**Build and run from source:**
 
-Open `FreeTheNotch.xcodeproj`. Application code lives in `Sources/`; tests live in `Tests/`. See [Technical Design](docs/TECHNICAL_DESIGN.md) for architecture and build details.
+- **Prerequisites:** macOS 14 or later on Apple Silicon (developed and tested on macOS 27), Xcode.
+
+```sh
+git clone https://github.com/nqnhut92/FreeTheNotch.git
+cd FreeTheNotch
+xcodebuild -project FreeTheNotch.xcodeproj -scheme FreeTheNotch -configuration Debug build CODE_SIGNING_ALLOWED=NO
+```
+
+To run locally with signing and permissions, open `FreeTheNotch.xcodeproj` in Xcode, set your Team under **Signing & Capabilities**, and press **⌘R** (or archive via **Product → Archive → Distribute App → Custom → Copy App**).
+
+## Project Structure
+
+- `Sources/` — Application code (`Core`, `Modules`, `Notch`, `MenuBar`, `LockScreen`, `FreeTheNotchApp.swift`)
+- `Tests/` — Non-hosted Swift Testing suite (`FreeTheNotchTests`)
+- `docs/` — Feature guides, screenshots, and technical design documentation
+- `scripts/` — Release packaging script (`release.sh`)
+- `FreeTheNotch.xcodeproj` — Xcode project (does not use synchronized folders)
+
+## Documentation
+
+- [Feature & Privacy Guide](docs/FEATURES.md) — Detailed feature walkthrough, permissions, and known limits
+- [Technical Design](docs/TECHNICAL_DESIGN.md) — Process, window, and subsystem architecture
+- [Feature Gallery](docs/GALLERY.md) — Screenshots of the notch, system monitoring, connectivity, and lock screen
+- [Settings Gallery](docs/SETTINGS.md) — Screenshots of every Settings pane
 
 ## Credits
 
