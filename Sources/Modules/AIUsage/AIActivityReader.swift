@@ -20,6 +20,9 @@ actor AIActivityReader {
     private static let tailBytes = 1024 * 1024
     private static let discoveryInterval: TimeInterval = 15
     private static let discoveryLookback: TimeInterval = 24 * 3600
+    private static let antigravityThinkingWindow: TimeInterval = 90
+    private static let antigravityRunningWindow: TimeInterval = 5 * 60
+    private static let antigravityWaitingWindow: TimeInterval = 10 * 60
     private static let metadataBytes = 64 * 1024
     private static let processReuseTolerance: TimeInterval = 5 * 60
     private static let processListPadding = 16
@@ -41,10 +44,17 @@ actor AIActivityReader {
             lastDiscovery = now
             for provider in providers {
                 guard let root = roots[provider] else { continue }
-                let files = FileManager.default.enumerator(
-                    at: root, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
-                candidates[provider] = (files?.compactMap { $0 as? URL } ?? []).filter {
-                    guard $0.pathExtension == "jsonl",
+                let rawFiles: [URL]
+                if provider == .antigravity {
+                    rawFiles = AIUsageDirectories.antigravityTranscripts(under: root)
+                } else {
+                    let enumerator = FileManager.default.enumerator(
+                        at: root, includingPropertiesForKeys: [.contentModificationDateKey],
+                        options: [.skipsHiddenFiles])
+                    rawFiles = (enumerator?.compactMap { $0 as? URL } ?? []).filter { $0.pathExtension == "jsonl" }
+                }
+                candidates[provider] = rawFiles.filter {
+                    guard
                         let modified = try? $0.resourceValues(forKeys: [.contentModificationDateKey])
                             .contentModificationDate
                     else { return false }
@@ -63,13 +73,31 @@ actor AIActivityReader {
                 guard let cached = cachedActivity(at: url, provider: provider) else { continue }
                 let modified = cached.modified
                 guard !cached.isHelper else { continue }
-                let live = open.contains(url) || now.timeIntervalSince(modified) < AIActivity.recentWriteInterval
+                let age = now.timeIntervalSince(modified)
+                let live: Bool
+                if provider == .antigravity, let turn = cached.turn {
+                    switch turn.state {
+                    case .waiting: live = age < Self.antigravityWaitingWindow
+                    case .working:
+                        live =
+                            age < (turn.hasRunningStep ? Self.antigravityRunningWindow : Self.antigravityThinkingWindow)
+                    case .completed, .idle, .stopped:
+                        live = age < AIActivity.recentWriteInterval
+                    }
+                } else {
+                    live = open.contains(url) || age < AIActivity.recentWriteInterval
+                }
                 // CodeNotch's bounded-tail fallback: a lifecycle start can be megabytes behind ongoing writes.
                 let inferred = provider == .codex && live ? AIActivityParser.Turn(state: .working, timestamp: nil) : nil
                 guard let turn = cached.turn ?? inferred else { continue }
+                let sessionKey =
+                    provider == .antigravity
+                    ? AIUsageDirectories.antigravityConversationID(for: url)
+                    : url.deletingPathExtension().lastPathComponent
                 let activity = AIActivity(
-                    id: provider.rawValue + "." + url.deletingPathExtension().lastPathComponent,
-                    provider: provider, state: turn.state, changedAt: turn.timestamp ?? modified)
+                    id: provider.rawValue + "." + sessionKey,
+                    provider: provider, state: turn.state,
+                    changedAt: Self.effectiveChangedAt(turn: turn, modified: modified))
                 transcriptStates[activity.id] = activity
                 if activity.isVisible(at: now, isLive: live) { results[activity.id] = activity }
             }
@@ -111,7 +139,7 @@ actor AIActivityReader {
                     else { continue }
                     let activity = AIActivity(
                         id: "claude." + id, provider: .claude, state: turn.state,
-                        changedAt: turn.timestamp ?? cached.modified)
+                        changedAt: Self.effectiveChangedAt(turn: turn, modified: cached.modified))
                     if activity.isVisible(at: now, isLive: true) { results[activity.id] = activity }
                 }
             }
@@ -124,14 +152,25 @@ actor AIActivityReader {
         }
     }
 
+    /// Completed steps often record `created_at` when generation started; using the later of that timestamp and the
+    /// file's modification date keeps `Done` visible for the full completion window after slow replies finish writing.
+    private static func effectiveChangedAt(turn: AIActivityParser.Turn, modified: Date) -> Date {
+        guard let timestamp = turn.timestamp else { return modified }
+        return turn.state == .completed ? max(timestamp, modified) : timestamp
+    }
+
     private func cachedActivity(at url: URL, provider: AIUsageProvider) -> Cached? {
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
             let modified = attributes[.modificationDate] as? Date,
             let size = attributes[.size] as? Int
         else { return nil }
         if let previous = cache[url], previous.modified == modified, previous.size == size { return previous }
-        let turn = Self.tail(url, bytes: Self.tailBytes).flatMap {
-            provider == .codex ? AIActivityParser.codex($0) : AIActivityParser.claude($0)
+        let turn = Self.tail(url, bytes: Self.tailBytes).flatMap { data -> AIActivityParser.Turn? in
+            switch provider {
+            case .codex: return AIActivityParser.codex(data)
+            case .claude: return AIActivityParser.claude(data)
+            case .antigravity: return AIActivityParser.antigravity(data)
+            }
         }
         let helper = provider == .codex && Self.isCodexHelper(url)
         let reading = Cached(modified: modified, size: size, turn: turn, isHelper: helper)

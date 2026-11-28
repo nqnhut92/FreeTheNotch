@@ -11,6 +11,7 @@ actor AIUsageService {
     private let credentials: CredentialLoader
     private let credentialSink: ClaudeCredentialSink
     private let logRoots: [AIUsageProvider: URL]
+    private let antigravity: AntigravityClient
     private var renewal: Task<AIUsageCredentials, Error>?
     private var pricing = AIUsagePricing()
     private var priceTask: Task<AIUsagePricing?, Never>?
@@ -22,11 +23,13 @@ actor AIUsageService {
 
     init(
         session: URLSession = URLSession(configuration: .ephemeral), logRoots: [AIUsageProvider: URL],
-        credentialSink: ClaudeCredentialSink = .none, credentials: @escaping CredentialLoader
+        credentialSink: ClaudeCredentialSink = .none, antigravity: AntigravityClient = AntigravityClient(),
+        credentials: @escaping CredentialLoader
     ) {
         self.session = session
         self.logRoots = logRoots
         self.credentialSink = credentialSink
+        self.antigravity = antigravity
         self.credentials = credentials
     }
 
@@ -35,6 +38,27 @@ actor AIUsageService {
     {
         await refreshPricing(now: now)
         let provider = account.provider
+        if provider == .antigravity {
+            var result = await antigravity.snapshot(now: now, calendar: calendar, pricing: pricing)
+            if !result.hasLocalLogs, let root = logRoots[.antigravity],
+                FileManager.default.fileExists(atPath: root.path)
+            {
+                do {
+                    let files = AIUsageDirectories.antigravityTranscripts(under: root)
+                    let local = try AIUsageLogParser.aggregate(
+                        files: files, now: now, calendar: calendar, pricing: pricing)
+                    if local.hasLocalLogs {
+                        result.today = local.today
+                        result.week = local.week
+                        result.hasLocalLogs = true
+                        result.logsMessage = nil
+                    }
+                } catch {
+                    Logger.modules.error("[FreeTheNotch] Antigravity: could not aggregate local transcripts")
+                }
+            }
+            return result
+        }
         let logRoot = logRoots[provider]
         var result = AIUsageSnapshot()
         do {

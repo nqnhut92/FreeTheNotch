@@ -8,6 +8,8 @@ enum AIActivityParser {
     struct Turn: Equatable, Sendable {
         let state: AIActivity.State
         let timestamp: Date?
+        /// True while a tool or background task step explicitly reports `RUNNING` in Antigravity's transcript.
+        var hasRunningStep = false
     }
 
     static func codex(_ data: Data) -> Turn? {
@@ -54,6 +56,48 @@ enum AIActivityParser {
             default: continue
             }
             return Turn(state: state, timestamp: (record["timestamp"] as? String).flatMap(AIUsageQuotaParser.date))
+        }
+        return nil
+    }
+
+    /// Parses Antigravity's `<brain>/<id>/.system_generated/logs/transcript.jsonl` steps without retaining content.
+    static func antigravity(_ data: Data) -> Turn? {
+        for line in data.split(separator: 10).reversed() {
+            guard let record = object(Data(line)), let type = record["type"] as? String else { continue }
+            if type == "SYSTEM_MESSAGE" { continue }
+
+            let status = (record["status"] as? String)?.uppercased() ?? ""
+            let timestamp = (record["created_at"] as? String).flatMap(AIUsageQuotaParser.date)
+
+            if status == "CANCELED" || status == "CANCELLED" || status == "ERROR" {
+                return Turn(state: .stopped, timestamp: timestamp)
+            }
+            if status == "WAITING" || status == "WAITING_FOR_USER" || status == "PENDING_APPROVAL" {
+                return Turn(state: .waiting, timestamp: timestamp)
+            }
+            if status == "RUNNING" {
+                return Turn(state: .working, timestamp: timestamp, hasRunningStep: true)
+            }
+
+            switch type {
+            case "USER_INPUT":
+                return Turn(state: .working, timestamp: timestamp)
+            case "GENERIC":
+                return Turn(state: .working, timestamp: timestamp)
+            case "PLANNER_RESPONSE":
+                let toolCalls = record["tool_calls"] as? [[String: Any]] ?? []
+                if !toolCalls.isEmpty {
+                    let asksUser = toolCalls.contains { ($0["name"] as? String) == "ask_question" }
+                    return Turn(state: asksUser ? .waiting : .working, timestamp: timestamp)
+                }
+                let content = (record["content"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if status == "DONE", !content.isEmpty {
+                    return Turn(state: .completed, timestamp: timestamp)
+                }
+                return Turn(state: .working, timestamp: timestamp)
+            default:
+                continue
+            }
         }
         return nil
     }

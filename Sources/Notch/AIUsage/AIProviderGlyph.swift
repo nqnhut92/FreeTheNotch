@@ -7,6 +7,7 @@ struct AIProviderGlyph: View {
     private static let frameSize: CGFloat = 26
     private static let claudeSize: CGFloat = 20
     private static let codexSize: CGFloat = 19
+    private static let antigravitySize: CGFloat = 19
     private static let codexStrokeWidth: CGFloat = 1.45
 
     var body: some View {
@@ -23,6 +24,10 @@ struct AIProviderGlyph: View {
                             lineWidth: Self.codexStrokeWidth, lineCap: .round, lineJoin: .round)
                     )
                     .frame(width: Self.codexSize, height: Self.codexSize)
+            case .antigravity:
+                AntigravityArchShape()
+                    .fill()
+                    .frame(width: Self.antigravitySize, height: Self.antigravitySize)
             }
         }
         .frame(width: Self.frameSize, height: Self.frameSize)
@@ -146,6 +151,43 @@ private struct CodexBlossomShape: Shape {
                 clockwise: true)
             path.addLine(to: returnEnd)
         }
+        return path
+    }
+}
+
+/// Stylized sweeping A-arch representing Antigravity's floating delta mark.
+private struct AntigravityArchShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let width = rect.width
+        let height = rect.height
+        let x: (CGFloat) -> CGFloat = { rect.minX + width * $0 }
+        let y: (CGFloat) -> CGFloat = { rect.minY + height * $0 }
+
+        var path = Path()
+        path.move(to: CGPoint(x: x(0.50), y: y(0.08)))
+        path.addCurve(
+            to: CGPoint(x: x(0.90), y: y(0.86)),
+            control1: CGPoint(x: x(0.65), y: y(0.08)),
+            control2: CGPoint(x: x(0.82), y: y(0.55)))
+        path.addQuadCurve(
+            to: CGPoint(x: x(0.75), y: y(0.92)),
+            control: CGPoint(x: x(0.92), y: y(0.95)))
+        path.addCurve(
+            to: CGPoint(x: x(0.50), y: y(0.62)),
+            control1: CGPoint(x: x(0.67), y: y(0.76)),
+            control2: CGPoint(x: x(0.60), y: y(0.62)))
+        path.addCurve(
+            to: CGPoint(x: x(0.25), y: y(0.92)),
+            control1: CGPoint(x: x(0.40), y: y(0.62)),
+            control2: CGPoint(x: x(0.33), y: y(0.76)))
+        path.addQuadCurve(
+            to: CGPoint(x: x(0.10), y: y(0.86)),
+            control: CGPoint(x: x(0.08), y: y(0.95)))
+        path.addCurve(
+            to: CGPoint(x: x(0.50), y: y(0.08)),
+            control1: CGPoint(x: x(0.18), y: y(0.55)),
+            control2: CGPoint(x: x(0.35), y: y(0.08)))
+        path.closeSubpath()
         return path
     }
 }

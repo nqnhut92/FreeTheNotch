@@ -43,6 +43,8 @@ actor AIUsageCredentialStore {
                 environment["CLAUDE_CONFIG_DIR"].map { URL(fileURLWithPath: $0) }
                 ?? home.appendingPathComponent(".claude")
             return [directory.appendingPathComponent(".credentials.json")]
+        case .antigravity:
+            return []
         }
     }
 

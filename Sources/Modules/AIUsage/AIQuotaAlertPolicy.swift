@@ -3,9 +3,25 @@ import Foundation
 /// One warning per account and quota window; historical cache readings cannot raise new warnings.
 struct AIQuotaAlertPolicy {
     struct Alert: Equatable, Sendable {
-        enum Window: CaseIterable, Hashable, Sendable {
+        enum Window: Hashable, Sendable {
             case session, week
-            var title: String { self == .session ? "Session" : "Week" }
+            case custom(id: String, title: String)
+
+            var title: String {
+                switch self {
+                case .session: return "Session"
+                case .week: return "Week"
+                case .custom(_, let title): return title
+                }
+            }
+
+            static func from(_ row: AIUsageSnapshot.QuotaRow) -> Window {
+                switch row.id {
+                case "session": return .session
+                case "week": return .week
+                default: return .custom(id: row.id, title: row.alertTitle)
+                }
+            }
         }
         let account: AIUsageAccount
         let window: Window
@@ -36,11 +52,12 @@ struct AIQuotaAlertPolicy {
         else { return [] }
         // Keep a small bounded history even when accounts or reset windows change.
         announced = announced.filter { now.timeIntervalSince($0.value.at) < Self.historyRetention }
-        return Alert.Window.allCases.compactMap { window in
-            let limit = window == .session ? snapshot.sessionLimit : snapshot.weekLimit
-            guard let limit, limit.usedPercent.isFinite, limit.usedPercent >= Self.threshold,
+        return snapshot.quotaRows.compactMap { row in
+            let limit = row.limit
+            guard limit.usedPercent.isFinite, limit.usedPercent >= Self.threshold,
                 limit.resetsAt.map({ $0 > now }) ?? true
             else { return nil }
+            let window = Alert.Window.from(row)
             let identity = snapshot.identity?.label ?? ""
             let key = Key(account: account, identity: identity, window: window)
             if let previous = announced[key] {

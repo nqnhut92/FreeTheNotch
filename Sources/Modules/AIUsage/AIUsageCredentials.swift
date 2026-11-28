@@ -115,6 +115,8 @@ struct AIUsageCredentials: Sendable {
             return AIUsageCredentials(
                 accessToken: access, accountID: nil, expiresAt: expires,
                 oauth: refresh.map { ClaudeOAuthRecord(refreshToken: $0, raw: data, source: nil) })
+        case .antigravity:
+            throw AIUsageError.unavailable
         }
     }
 }

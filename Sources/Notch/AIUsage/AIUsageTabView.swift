@@ -8,21 +8,25 @@ import SwiftUI
 struct AIUsageTabView: View {
     @EnvironmentObject private var monitor: AIUsageMonitor
 
-    /// Cards that share the 290 pt page; more accounts scroll at a fixed card height.
+    /// Cards that share the page without scrolling; more accounts scroll at per-provider fixed heights.
     private static let cardsWithoutScrolling = 3
     private static let cardSpacing: CGFloat = 6
-    private static let scrollingListHeight =
-        CGFloat(cardsWithoutScrolling) * AIUsageAccountCard.scrollingHeight
-        + CGFloat(cardsWithoutScrolling - 1) * cardSpacing
+    private static let scrollingListHeight: CGFloat = 276
 
     var body: some View {
         VStack(spacing: Self.cardSpacing) {
             if monitor.accounts.count > Self.cardsWithoutScrolling {
-                ScrollView { cards(fillsHeight: false) }.frame(height: Self.scrollingListHeight)
+                ScrollView { cards(mode: .fixed) }.frame(height: Self.scrollingListHeight)
+                Spacer(minLength: 0)
+            } else if monitor.accounts.count == Self.cardsWithoutScrolling,
+                monitor.accounts.contains(where: { $0.provider == .antigravity })
+            {
+                // Multi-pool Antigravity needs a taller card than two-window providers, so use fixed heights.
+                cards(mode: .fixed)
                 Spacer(minLength: 0)
             } else {
                 // Cards stretch to share the page, so the footer sits at the bottom with no gap above it.
-                cards(fillsHeight: true).frame(maxHeight: .infinity)
+                cards(mode: .stretch).frame(maxHeight: .infinity)
             }
             footer
         }
@@ -34,13 +38,15 @@ struct AIUsageTabView: View {
         }
     }
 
-    private func cards(fillsHeight: Bool) -> some View {
+    private enum CardSizing { case stretch, fixed }
+
+    private func cards(mode: CardSizing) -> some View {
         VStack(spacing: Self.cardSpacing) {
             ForEach(monitor.accounts) { account in
                 AIUsageAccountCard(account: account, snapshot: monitor.snapshots[account]) {
                     monitor.refresh(account, force: true, allowPrompt: true)
                 }
-                .frame(height: fillsHeight ? nil : AIUsageAccountCard.scrollingHeight)
+                .frame(height: mode == .fixed ? AIUsageAccountCard.fixedHeight(for: account.provider) : nil)
             }
         }
     }
@@ -74,19 +80,31 @@ private struct AIUsageAccountCard: View {
     let connect: () -> Void
 
     static let outerPadding: CGFloat = 14
-    static let scrollingHeight: CGFloat = 80
+    private static let compactHeight: CGFloat = 76
+    private static let multiPoolHeight: CGFloat = 112
     private static let horizontalPadding: CGFloat = 12
     private static let verticalPadding: CGFloat = 8
+    private static let multiPoolVerticalPadding: CGFloat = 6
     private static let columnSpacing: CGFloat = 14
     private static let identityShare: CGFloat = 0.3
     private static let identityWidth =
         ((DisplayGeometry.expandedWidth - 2 * outerPadding - 2 * horizontalPadding - columnSpacing) * identityShare)
         .rounded()
     private static let windowLabelWidth: CGFloat = 50
+    private static let groupLabelWidth: CGFloat = 70
     /// Room for "100% used · Resets Oct 28 at 8:42 AM" at the card's font size.
     private static let statusWidth: CGFloat = 206
     private static let minimumTextScale: CGFloat = 0.8
     private static let lineSpacing: CGFloat = 5
+    private static let multiPoolLineSpacing: CGFloat = 4
+
+    static func fixedHeight(for provider: AIUsageProvider) -> CGFloat {
+        provider == .antigravity ? multiPoolHeight : compactHeight
+    }
+
+    private var usesGroupedLayout: Bool {
+        snapshot?.quotaRows.contains(where: { $0.group != nil }) ?? false
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: Self.columnSpacing) {
@@ -94,7 +112,7 @@ private struct AIUsageAccountCard: View {
             usage.frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, Self.horizontalPadding)
-        .padding(.vertical, Self.verticalPadding)
+        .padding(.vertical, usesGroupedLayout ? Self.multiPoolVerticalPadding : Self.verticalPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NotchCardBackground())
     }
@@ -115,10 +133,13 @@ private struct AIUsageAccountCard: View {
 
     @ViewBuilder private var usage: some View {
         if let snapshot {
-            VStack(alignment: .leading, spacing: Self.lineSpacing) {
-                if snapshot.sessionLimit != nil || snapshot.weekLimit != nil {
-                    if let limit = snapshot.sessionLimit { window("Session", limit) }
-                    if let limit = snapshot.weekLimit { window("Week", limit) }
+            let rows = snapshot.quotaRows
+            let isGrouped = rows.contains(where: { $0.group != nil })
+            VStack(alignment: .leading, spacing: isGrouped ? Self.multiPoolLineSpacing : Self.lineSpacing) {
+                if !rows.isEmpty {
+                    ForEach(rows) { row in
+                        window(row, grouped: isGrouped)
+                    }
                 } else if let message = snapshot.quotaMessage {
                     HStack(spacing: 8) {
                         Text(message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -135,13 +156,27 @@ private struct AIUsageAccountCard: View {
         }
     }
 
-    private func window(_ title: String, _ limit: AIUsageLimit) -> some View {
+    private func window(_ row: AIUsageSnapshot.QuotaRow, grouped: Bool) -> some View {
         let now = Date()
-        var status = limit.fraction.formatted(.percent.precision(.fractionLength(0))) + " used"
-        if let reset = limit.resetsAt { status += " · Resets " + AIUsageResetFormat.text(reset, now: now) }
+        var status = row.limit.fraction.formatted(.percent.precision(.fractionLength(0))) + " used"
+        if let reset = row.limit.resetsAt { status += " · Resets " + AIUsageResetFormat.text(reset, now: now) }
         return HStack(spacing: 8) {
-            Text(title).foregroundStyle(.secondary).frame(width: Self.windowLabelWidth, alignment: .leading)
-            AIUsageQuotaBar(fraction: limit.fraction)
+            if grouped {
+                HStack(spacing: 6) {
+                    Text(row.group ?? "")
+                        .fontWeight(.medium)
+                        .foregroundStyle(.primary.opacity(0.85))
+                        .lineLimit(1)
+                        .minimumScaleFactor(Self.minimumTextScale)
+                        .frame(width: Self.groupLabelWidth, alignment: .leading)
+                    Text(row.label)
+                        .foregroundStyle(.secondary)
+                        .frame(width: Self.windowLabelWidth, alignment: .leading)
+                }
+            } else {
+                Text(row.label).foregroundStyle(.secondary).frame(width: Self.windowLabelWidth, alignment: .leading)
+            }
+            AIUsageQuotaBar(fraction: row.limit.fraction)
             Text(status)
                 .monospacedDigit()
                 .lineLimit(1)

@@ -30,12 +30,18 @@ final class AIUsageMonitor: ObservableObject {
         service = AIUsageService(logRoots: directories.logRoots, credentialSink: .live) {
             account, allowPrompt in try await store.load(account, allowPrompt: allowPrompt)
         }
-        settingsSubscription = Publishers.CombineLatest(settings.$codexUsageEnabled, settings.$claudeUsageEnabled)
-            .sink { [weak self] codex, claude in
-                guard let self else { return }
-                enabledProviders = Set(AIUsageProvider.allCases.filter { $0 == .codex ? codex : claude })
-                updateAccounts()
-            }
+        settingsSubscription = Publishers.CombineLatest3(
+            settings.$codexUsageEnabled, settings.$claudeUsageEnabled, settings.$antigravityUsageEnabled
+        )
+        .sink { [weak self] codex, claude, antigravity in
+            guard let self else { return }
+            var enabled = Set<AIUsageProvider>()
+            if codex { enabled.insert(.codex) }
+            if claude { enabled.insert(.claude) }
+            if antigravity { enabled.insert(.antigravity) }
+            enabledProviders = enabled
+            updateAccounts()
+        }
         hudSubscription = settings.$aiQuotaHUDEnabled.sink { [weak self] enabled in
             guard let self else { return }
             showsQuotaHUD = enabled
@@ -85,9 +91,11 @@ final class AIUsageMonitor: ObservableObject {
     /// Preview uses the normal presentation queue without changing quota or warning history.
     func triggerQuotaHUDTest(_ provider: AIUsageProvider) {
         guard showsQuotaHUD, enabledProviders.contains(provider) else { return }
+        let window: AIQuotaAlertPolicy.Alert.Window =
+            provider == .antigravity ? .custom(id: "gemini-5h", title: "Gemini Session") : .session
         alertQueue.append(
             .init(
-                account: AIUsageAccount(provider: provider), window: .session,
+                account: AIUsageAccount(provider: provider), window: window,
                 usedPercent: AIQuotaAlertPolicy.threshold))
         presentNextAlert()
     }

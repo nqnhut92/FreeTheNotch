@@ -13,7 +13,7 @@ struct NotchPageTests {
 
     @Test(arguments: [
         (NotchPage.clipboard, CGFloat(230)),
-        (.aiUsage, 290),
+        (.aiUsage, 318),
         (.timer, 200),
         (.calculator, 212),
         (.qr, 300),

@@ -48,4 +48,31 @@ struct AIQuotaAlertTests {
         #expect(policy.alerts(account: Self.claude, snapshot: snapshot, now: Self.now).count == 1)
         #expect(policy.alerts(account: Self.claude, snapshot: snapshot, now: Self.now).isEmpty)
     }
+
+    @Test func antigravityPoolsWarnIndependentlyPerWindowAndPerAccount() {
+        var policy = AIQuotaAlertPolicy()
+        let account = AIUsageAccount(provider: .antigravity)
+        var snapshot = AIUsageSnapshot()
+        snapshot.updatedAt = Self.now
+        snapshot.identity = AIUsageCredentials.Identity(name: nil, email: "first@example.com")
+        snapshot.customQuotaRows = [
+            .init(
+                id: "gemini-5h", group: "Gemini", label: "Session", alertTitle: "Gemini Session",
+                limit: AIUsageLimit(usedPercent: 85, resetsAt: Self.now.addingTimeInterval(1800))),
+            .init(
+                id: "gemini-weekly", group: nil, label: "Week", alertTitle: "Gemini Week",
+                limit: AIUsageLimit(usedPercent: 40, resetsAt: Self.now.addingTimeInterval(86400))),
+            .init(
+                id: "3p-5h", group: "Claude/GPT", label: "Session", alertTitle: "Claude/GPT Session",
+                limit: AIUsageLimit(usedPercent: 92, resetsAt: Self.now.addingTimeInterval(3600))),
+        ]
+        let firstAlerts = policy.alerts(account: account, snapshot: snapshot, now: Self.now)
+        #expect(firstAlerts.map(\.window.title) == ["Gemini Session", "Claude/GPT Session"])
+        #expect(policy.alerts(account: account, snapshot: snapshot, now: Self.now).isEmpty)
+
+        // Switching the signed-in account in Antigravity alerts independently on the same windows.
+        snapshot.identity = AIUsageCredentials.Identity(name: nil, email: "second@example.com")
+        let switchedAlerts = policy.alerts(account: account, snapshot: snapshot, now: Self.now)
+        #expect(switchedAlerts.map(\.window.title) == ["Gemini Session", "Claude/GPT Session"])
+    }
 }

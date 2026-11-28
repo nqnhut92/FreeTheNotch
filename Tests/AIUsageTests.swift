@@ -131,7 +131,7 @@ struct AIUsageTests {
         }
     }
 
-    @Test(arguments: AIUsageProvider.allCases)
+    @Test(arguments: [AIUsageProvider.codex, .claude])
     func quotaRequestsUseOnlyTheirOwnProviderCredentials(_ provider: AIUsageProvider) async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [AIUsageFixtureProtocol.self]
@@ -244,7 +244,7 @@ struct AIUsageTests {
     }
 
     @Test func accountsAreTheDefaultLoginsInProviderOrder() {
-        #expect(AIUsageAccount.all.map(\.title) == ["Codex", "Claude"])
+        #expect(AIUsageAccount.all.map(\.title) == ["Codex", "Claude", "Antigravity"])
         #expect(Set(AIUsageAccount.all.map(\.id)).count == AIUsageAccount.all.count)
     }
 

@@ -39,7 +39,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
         switch self {
         case .home: return 176
         case .clipboard: return 230
-        case .aiUsage: return 290
+        case .aiUsage: return 318
         case .timer: return 200
         case .qr: return 300
         case .calculator: return 212
@@ -84,6 +84,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
     /// Window height budget: the tallest body any state can ask for (a
     /// 6-week month with the battery strip and the quote line).
     static let tallest: CGFloat = max(
+        aiUsage.baseBodyHeight,
         qr.baseBodyHeight,
         StandaloneCalendarMetrics.bodyHeight(weeks: 6) + homeExtrasHeight(quote: true, batteryStrip: true),
         home.baseBodyHeight + upNextHeight + homeExtrasHeight(quote: true, batteryStrip: true))

@@ -2,7 +2,7 @@
 
 Detailed feature guide and settings reference. For installation and a quick overview, see the [README](../README.md). Implementation details are in [Technical Design](TECHNICAL_DESIGN.md).
 
-- **Version:** 1.1.0 (2026-11-15)
+- **Version:** 1.3.0 (2026-11-28)
 
 [Notch](#notch) · [AI Usage](#ai-usage) · [System panel](#system-panel) · [Side Notch](#side-notch) · [Lock screen](#lock-screen) · [Mouse scrolling](#mouse-scrolling) · [Privacy](#privacy) · [Permissions](#permissions) · [Settings](#settings) · [Known limits](#known-limits)
 
@@ -21,7 +21,7 @@ Hover the notch to open it, move away to close it. The closed island hugs the ca
 | Volume / keyboard backlight | Replaces the macOS bezel with a ring HUD in the island |
 | Battery | Charging, low battery (with sound) and fully charged animations |
 | Bluetooth | A drop-down card when a device connects |
-| AI sessions | Codex / Claude Code Working, permission Waiting, and Done for 4 seconds |
+| AI sessions | Codex, Claude Code and Antigravity Working, permission Waiting, and Done for 4 seconds |
 | AI quota | A battery-style warning HUD when a Session / Week quota window reaches 80% |
 
 ### Pages
@@ -36,7 +36,7 @@ Home is always visible and first. You can reorder or hide the other page icons. 
   - A week calendar beside the player, with the Vietnamese lunar date under the date. When nothing is playing, a full month view takes over, with events, reminders and Join buttons for Zoom, Teams, Meet and more.
   - A battery strip. On the left is the Mac (charge, status, health, cycles, temperature, power). On the right is one ring per Bluetooth device. AirPods are split into buds and case, like the iOS widget, and are shown even while resting in the case nearby.
 - **Clipboard:** history of text and images (screenshots, copied image files) as a grid of cards, with search, limits and retention rules. Click a card to copy it again, hover for its delete button, right-click to pin.
-- **AI Usage:** Codex and Claude quota/reset times, local token totals and estimated API cost.
+- **AI Usage:** Codex, Claude and Antigravity quota/reset times, local token totals and estimated API cost.
 - **Timer:** quick presets. A running timer stays on the closed island.
 - **Calculator:** iOS-style keypad, keyboard input (click the display first), history, and click-to-copy.
 - **QR:** offline QR code generator. Copy the image or save it as PNG.
@@ -65,13 +65,15 @@ Skins use more energy than None. Plugged in, they run at full smoothness. On bat
 
 Account name/email appears when available from the provider’s local login.
 
-The AI Usage tab sits between Clipboard and Timer by default. Its enabled Codex and Claude rows show session/week quota used and reset times, alongside Today and rolling 7-day token totals from local Codex/Claude Code logs. Cost is an API-equivalent estimate in USD using [OpenRouter model prices](https://openrouter.ai/api/v1/models), including cache prices where supplied; it is not the subscription bill. Local totals cover the default login’s logs and are not matched to the currently displayed quota account. Unknown model prices appear as unavailable.
+The AI Usage tab sits between Clipboard and Timer by default. Its enabled Codex, Claude and Antigravity cards show quota used and reset times, alongside Today and rolling 7-day token totals from local Codex/Claude Code logs and Antigravity conversation history. Cost is an API-equivalent estimate in USD using [OpenRouter model prices](https://openrouter.ai/api/v1/models), including cache prices where supplied; it is not the subscription bill. Local totals cover the default login’s logs and are not matched to the currently displayed quota account. Unknown model prices appear as unavailable.
 
-**Claude quota needs a Claude Code login.** Run `claude auth login` once in Terminal (the Claude Desktop app alone is not enough: it does not expose its usage to other apps). FreeTheNotch reads that login, and when the token expires (about every 8 hours) it renews it itself and stores the new one where Claude Code keeps it, as Atoll does, so you do not need to sign in again. If the login is missing or cannot be renewed, the card says to run `claude auth login`. Each account is one card: name and email on the left; Session and Week bars with percentage used and reset time, then Today / 7-day tokens and cost, on the right.
+**Antigravity quota** is read through the official `agy` CLI (`brew install --cask antigravity-cli`, then run `agy` once in Terminal to sign in) via `agy -p /usage --output-format json`, or from a local language server when one exposes a CSRF token. Its card shows both **Gemini** and **Claude/GPT** pools (Session and Week windows when available).
 
-Enabled providers refresh once a minute, including with the notch closed; the refresh button at the bottom of the tab refreshes every account now. Login is read from the provider's existing credential file, then Keychain. **Connect**, shown in a row that needs it and in Settings → AI Usage, allows a Keychain prompt when needed. Settings has Codex/Claude enable switches, each provider’s status and refresh action. Disabling both automatically hides AI Usage; re-enabling either shows it again. Codex logins are only read; renew an expired one in the Codex app or CLI. The Claude Code login is the one FreeTheNotch rewrites, only after a refresh, and never when the result could not be stored back. Local totals remain available when quota cannot be fetched. Accounts signed in only with an API key may not expose subscription quota.
+**Claude quota needs a Claude Code login.** Run `claude auth login` once in Terminal (the Claude Desktop app alone is not enough: it does not expose its usage to other apps). FreeTheNotch reads that login, and when the token expires (about every 8 hours) it renews it itself and stores the new one where Claude Code keeps it, as Atoll does, so you do not need to sign in again. If the login is missing or cannot be renewed, the card says to run `claude auth login`. Each account is one card: name and email on the left; quota bars with percentage used and reset time, then Today / 7-day tokens and cost, on the right.
 
-Settings → Live Activities → **AI sessions** shows Codex and Claude Code turns in the closed notch: Working, permission Waiting when the local registry reports it, and Done for 4 seconds after an explicit completion. Sessions hosted by Claude Desktop's Code mode are supported; regular Desktop chats do not expose this state. The reader follows [CodeNotch's session monitors](https://github.com/vinzdg/codenotch/tree/main/Sources/Sessions), uses local lifecycle records and process liveness, and does not upload prompts or tool arguments. Quiet sessions without a live process or recent writes disappear rather than being marked Done.
+Enabled providers refresh once a minute, including with the notch closed; the refresh button at the bottom of the tab refreshes every account now. For Codex and Claude, login is read from the provider's existing credential file, then Keychain; **Connect**, shown in a row that needs it and in Settings → AI Usage, allows a Keychain prompt when needed. Settings has Codex/Claude/Antigravity enable switches, each provider’s status and refresh action. Disabling all three automatically hides AI Usage; re-enabling any shows it again. Codex logins are only read; renew an expired one in the Codex app or CLI. The Claude Code login is the one FreeTheNotch rewrites, only after a refresh, and never when the result could not be stored back. Local totals remain available when quota cannot be fetched. Accounts signed in only with an API key may not expose subscription quota.
+
+Settings → Live Activities → **AI sessions** shows Codex, Claude Code and Antigravity turns in the closed notch: Working, permission/question Waiting, and Done for 4 seconds after an explicit completion. Sessions hosted by Claude Desktop's Code mode are supported; regular Desktop chats do not expose this state. The reader follows [CodeNotch's session monitors](https://github.com/vinzdg/codenotch/tree/main/Sources/Sessions) plus local Antigravity `transcript.jsonl` logs, uses local lifecycle records and process liveness, and does not upload prompts or tool arguments. Quiet sessions without a live process or recent writes disappear rather than being marked Done.
 
 Settings → HUD → **Quota warning at 80%** shows a four-second warning when a Session or Week window is at least 80% used. Each window warns once per app run; a new reset window allows a new warning (small timestamp drift is ignored). Old Claude cache readings and expired quota windows never raise new warnings. Both switches are also on the AI Usage settings page. Settings includes preview buttons for each enabled provider's session and quota HUD.
 

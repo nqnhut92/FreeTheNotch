@@ -5,7 +5,13 @@ struct AIActivityCompactView: View {
     let activity: AIActivity
     let count: Int
 
-    private var tint: Color { activity.provider == .claude ? .orange : .green }
+    private var tint: Color {
+        switch activity.provider {
+        case .claude: return .orange
+        case .codex: return .green
+        case .antigravity: return .cyan
+        }
+    }
     private var label: String {
         switch activity.state {
         case .working: return count > 1 ? "\(count.formatted()) AI" : "Working"

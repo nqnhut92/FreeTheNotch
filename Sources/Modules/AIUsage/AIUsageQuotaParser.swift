@@ -18,8 +18,14 @@ enum AIUsageQuotaParser {
             let payload = try decoder.decode(ClaudeResponse.self, from: data)
             result.sessionLimit = payload.fiveHour?.limit
             result.weekLimit = payload.sevenDay?.limit
+        case .antigravity:
+            if let rows = AntigravityParser.parseQuotaSummary(data) {
+                result.customQuotaRows = rows
+            } else if let status = AntigravityParser.parseUserStatus(data), !status.fallbackRows.isEmpty {
+                result.customQuotaRows = status.fallbackRows
+            }
         }
-        if result.sessionLimit == nil && result.weekLimit == nil {
+        if result.quotaRows.isEmpty {
             result.quotaMessage = "Quota unavailable"
         }
         return result

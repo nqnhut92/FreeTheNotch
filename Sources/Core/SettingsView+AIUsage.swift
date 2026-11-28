@@ -17,20 +17,21 @@ extension SettingsView {
             SettingsGroupHeader("Accounts")
             SettingsCard {
                 ForEach(AIUsageProvider.allCases) { provider in
-                    SettingsToggleRow(
-                        "Show " + provider.title,
-                        isOn: provider == .codex ? $settings.codexUsageEnabled : $settings.claudeUsageEnabled)
-                    ForEach(aiUsageRows(provider)) { account in
+                    SettingsToggleRow("Show " + provider.title, isOn: usageEnabledBinding(for: provider))
+                    let rows = aiUsageRows(provider)
+                    ForEach(rows) { account in
                         SettingsRow(
                             account.title, description: aiUsageStatus(account),
-                            showDivider: account != aiUsageRows(.claude).last
+                            showDivider: provider != AIUsageProvider.allCases.last || account != rows.last
                         ) {
                             if aiUsage.refreshing.contains(account) {
                                 ProgressView().controlSize(.small)
                                 Text("Checking…").font(.system(size: 11)).foregroundStyle(.secondary)
                             } else {
                                 Button("Refresh") { aiUsage.refresh(account, force: true) }
-                                Button("Connect") { aiUsage.refresh(account, force: true, allowPrompt: true) }
+                                if provider.supportsConnectPrompt {
+                                    Button("Connect") { aiUsage.refresh(account, force: true, allowPrompt: true) }
+                                }
                             }
                         }
                         .disabled(!settings.enabledAIUsageProviders.contains(provider))
@@ -38,7 +39,7 @@ extension SettingsView {
                 }
             }
             SettingsFootnote(
-                "Claude quota needs the Claude Code login: run “claude auth login” in Terminal once, and FreeTheNotch renews the token itself afterwards. Claude Desktop alone is not enough. Codex uses its saved login. Connect allows a Keychain prompt if needed."
+                "Claude quota needs the Claude Code login: run “claude auth login” in Terminal once, and FreeTheNotch renews the token itself afterwards. Claude Desktop alone is not enough. Codex uses its saved login. Antigravity reads quota through the “agy” CLI (“brew install --cask antigravity-cli”, then run “agy” once to sign in)."
             )
             SettingsGroupHeader("Notch Notifications")
             SettingsCard {
@@ -51,7 +52,8 @@ extension SettingsView {
             SettingsGroupHeader("Local Usage")
             SettingsCard {
                 SettingsRow(
-                    "Token history", description: "Read from local Codex and Claude Code logs; nothing is uploaded",
+                    "Token history",
+                    description: "Read from local Codex, Claude Code and Antigravity sessions; nothing is uploaded",
                     showDivider: false
                 ) {
                     EmptyView()
@@ -66,6 +68,14 @@ extension SettingsView {
             }
         }
         .onAppear { for account in aiUsage.accounts { aiUsage.refresh(account) } }
+    }
+
+    private func usageEnabledBinding(for provider: AIUsageProvider) -> Binding<Bool> {
+        switch provider {
+        case .codex: return $settings.codexUsageEnabled
+        case .claude: return $settings.claudeUsageEnabled
+        case .antigravity: return $settings.antigravityUsageEnabled
+        }
     }
 
     /// A disabled provider still shows its default row, so the page keeps its shape.

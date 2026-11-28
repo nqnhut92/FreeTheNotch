@@ -35,7 +35,9 @@ struct AIUsagePricing: Sendable {
         let response = try decoder.decode(Response.self, from: data)
         var rates: [String: Rates] = [:]
         for model in response.data {
-            guard !model.id.contains(":"), model.id.hasPrefix("openai/") || model.id.hasPrefix("anthropic/") else {
+            guard !model.id.contains(":"),
+                model.id.hasPrefix("openai/") || model.id.hasPrefix("anthropic/") || model.id.hasPrefix("google/")
+            else {
                 continue
             }
             guard let input = Double(model.pricing.prompt), input.isFinite, input >= 0,
@@ -53,11 +55,22 @@ struct AIUsagePricing: Sendable {
     }
 
     func cost(_ record: AIUsageLogParser.Record) -> Double? {
-        guard let rate = rates[Self.key(record.model)] else { return nil }
+        guard let rate = lookupRate(for: Self.key(record.model)) else { return nil }
         // A missing cache rate keeps a conservative prompt-rate estimate.
         return Double(record.uncachedInputTokens) * rate.input + Double(record.outputTokens) * rate.output
             + Double(record.cacheReadTokens) * (rate.cacheRead ?? rate.input)
             + Double(record.cacheWriteTokens) * (rate.cacheWrite ?? rate.input)
+    }
+
+    private func lookupRate(for normalized: String) -> Rates? {
+        if let exact = rates[normalized] { return exact }
+        let suffixes = ["-high", "-medium", "-low", "-minimal", "-thinking", "-tiered"]
+        var candidate = normalized
+        while let match = suffixes.first(where: { candidate.hasSuffix($0) }) {
+            candidate = String(candidate.dropLast(match.count))
+            if let rate = rates[candidate] { return rate }
+        }
+        return nil
     }
 
     private static func key(_ raw: String) -> String {

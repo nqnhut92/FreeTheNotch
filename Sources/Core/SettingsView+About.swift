@@ -68,6 +68,9 @@ extension SettingsView {
                     "CodeNotch", detail: "Side Notch, AI usage and session monitoring",
                     url: "https://github.com/vinzdg/codenotch")
                 creditRow(
+                    "CodexBar", detail: "Antigravity 2.0 quota summary parsing and local probing",
+                    url: "https://github.com/steipete/CodexBar")
+                creditRow(
                     "LaunchAtLogin", detail: "Launch at login switch",
                     url: "https://github.com/sindresorhus/LaunchAtLogin-Modern")
                 creditRow(

@@ -43,6 +43,11 @@
 		F1E2D3C4B5A697887766596B /* AIUsageCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665969 /* AIUsageCredentials.swift */; };
 		F1E2D3C4B5A697887766596D /* AIUsageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A697887766596C /* AIUsageService.swift */; };
 		F1E2D3C4B5A697887766596E /* AIUsageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A697887766596C /* AIUsageService.swift */; };
+		F1E2D3C4B5A6978877665F31 /* AntigravityParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665F30 /* AntigravityParser.swift */; };
+		F1E2D3C4B5A6978877665F32 /* AntigravityParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665F30 /* AntigravityParser.swift */; };
+		F1E2D3C4B5A6978877665F34 /* AntigravityClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665F33 /* AntigravityClient.swift */; };
+		F1E2D3C4B5A6978877665F35 /* AntigravityClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665F33 /* AntigravityClient.swift */; };
+		F1E2D3C4B5A6978877665F37 /* AntigravityUsageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665F36 /* AntigravityUsageTests.swift */; };
 		F1E2D3C4B5A6978877665970 /* AIUsageCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A697887766596F /* AIUsageCredentialStore.swift */; };
 		F1E2D3C4B5A6978877665972 /* AIUsageMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665971 /* AIUsageMonitor.swift */; };
 		F1E2D3C4B5A6978877665975 /* AIUsageTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665974 /* AIUsageTabView.swift */; };
@@ -354,6 +359,9 @@
 		F1E2D3C4B5A6978877665966 /* AIUsageLogParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageLogParser.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A6978877665969 /* AIUsageCredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageCredentials.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A697887766596C /* AIUsageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageService.swift; sourceTree = "<group>"; };
+		F1E2D3C4B5A6978877665F30 /* AntigravityParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntigravityParser.swift; sourceTree = "<group>"; };
+		F1E2D3C4B5A6978877665F33 /* AntigravityClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntigravityClient.swift; sourceTree = "<group>"; };
+		F1E2D3C4B5A6978877665F36 /* AntigravityUsageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntigravityUsageTests.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A697887766596F /* AIUsageCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageCredentialStore.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A6978877665971 /* AIUsageMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageMonitor.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A6978877665974 /* AIUsageTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageTabView.swift; sourceTree = "<group>"; };
@@ -619,6 +627,8 @@
 				F1E2D3C4B5A6978877665F07 /* ClaudeKeychainStore.swift */,
 				F1E2D3C4B5A6978877665F0A /* ClaudeCredentialSink.swift */,
 				F1E2D3C4B5A697887766596C /* AIUsageService.swift */,
+				F1E2D3C4B5A6978877665F30 /* AntigravityParser.swift */,
+				F1E2D3C4B5A6978877665F33 /* AntigravityClient.swift */,
 				F1E2D3C4B5A697887766596F /* AIUsageCredentialStore.swift */,
 				F1E2D3C4B5A6978877665971 /* AIUsageMonitor.swift */,
 				F1E2D3C4B5A6978877665C1B /* AIUsageError.swift */,
@@ -667,6 +677,7 @@
 			children = (
 				F1E2D3C4B5A6978877665D0B /* SmoothScrollTests.swift */,
 				F1E2D3C4B5A6978877665977 /* AIUsageTests.swift */,
+				F1E2D3C4B5A6978877665F36 /* AntigravityUsageTests.swift */,
 				F1E2D3C4B5A6978877665F0D /* ClaudeTokenRefreshTests.swift */,
 				F1E2D3C4B5A6978877665C18 /* AIActivityMonitorTests.swift */,
 				F1E2D3C4B5A6978877665C15 /* AIQuotaAlertTests.swift */,
@@ -1067,7 +1078,10 @@
 				F1E2D3C4B5A6978877665F09 /* ClaudeKeychainStore.swift in Sources */,
 				F1E2D3C4B5A6978877665F0C /* ClaudeCredentialSink.swift in Sources */,
 				F1E2D3C4B5A697887766596E /* AIUsageService.swift in Sources */,
+				F1E2D3C4B5A6978877665F32 /* AntigravityParser.swift in Sources */,
+				F1E2D3C4B5A6978877665F35 /* AntigravityClient.swift in Sources */,
 				F1E2D3C4B5A6978877665978 /* AIUsageTests.swift in Sources */,
+				F1E2D3C4B5A6978877665F37 /* AntigravityUsageTests.swift in Sources */,
 				F1E2D3C4B5A6978877665F0E /* ClaudeTokenRefreshTests.swift in Sources */,
 				F1E2D3C4B5A6978877665C1D /* AIUsageError.swift in Sources */,
 				F1E2D3C4B5A6978877665B08 /* AIActivityMonitor.swift in Sources */,
@@ -1206,6 +1220,8 @@
 				F1E2D3C4B5A6978877665F08 /* ClaudeKeychainStore.swift in Sources */,
 				F1E2D3C4B5A6978877665F0B /* ClaudeCredentialSink.swift in Sources */,
 				F1E2D3C4B5A697887766596D /* AIUsageService.swift in Sources */,
+				F1E2D3C4B5A6978877665F31 /* AntigravityParser.swift in Sources */,
+				F1E2D3C4B5A6978877665F34 /* AntigravityClient.swift in Sources */,
 				F1E2D3C4B5A6978877665970 /* AIUsageCredentialStore.swift in Sources */,
 				F1E2D3C4B5A6978877665972 /* AIUsageMonitor.swift in Sources */,
 				F1E2D3C4B5A6978877665C1C /* AIUsageError.swift in Sources */,
@@ -1451,7 +1467,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freethenotch.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -1473,7 +1489,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freethenotch.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

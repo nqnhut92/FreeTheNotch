@@ -20,7 +20,8 @@ extension SettingsView {
                         "The device's name and a turning sync icon while an iPhone or iPad syncs with this Mac",
                     isOn: $settings.deviceSyncEnabled)
                 SettingsToggleRow(
-                    "AI sessions", description: "Working, waiting and recently completed Codex / Claude Code turns",
+                    "AI sessions",
+                    description: "Working, waiting and recently completed Codex, Claude Code and Antigravity turns",
                     isOn: $settings.aiLiveActivitiesEnabled, showDivider: false)
             }
             SettingsFootnote(
@@ -123,7 +124,7 @@ extension SettingsView {
             SettingsCard {
                 SettingsToggleRow(
                     "Quota warning at 80%",
-                    description: "One warning per Session / Week quota window",
+                    description: "One warning per quota window",
                     isOn: $settings.aiQuotaHUDEnabled, showDivider: false)
             }
             // Atoll's "HUD Tests" section: one tappable row per HUD.

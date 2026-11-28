@@ -27,15 +27,19 @@ final class AIActivityMonitor: ObservableObject {
         loadActivities: @escaping ActivityLoader
     ) {
         self.pollingInterval = pollingInterval
-        subscription = Publishers.CombineLatest3(
-            settings.$aiLiveActivitiesEnabled, settings.$codexUsageEnabled, settings.$claudeUsageEnabled
-        ).sink { [weak self] enabled, codex, claude in
+        subscription = Publishers.CombineLatest4(
+            settings.$aiLiveActivitiesEnabled, settings.$codexUsageEnabled, settings.$claudeUsageEnabled,
+            settings.$antigravityUsageEnabled
+        ).sink { [weak self] enabled, codex, claude, antigravity in
             guard let self else { return }
             polling?.cancel()
             preview?.cancel()
             preview = nil
             activities = []
-            let providers = Set(AIUsageProvider.allCases.filter { $0 == .codex ? codex : claude })
+            var providers = Set<AIUsageProvider>()
+            if codex { providers.insert(.codex) }
+            if claude { providers.insert(.claude) }
+            if antigravity { providers.insert(.antigravity) }
             guard enabled, !providers.isEmpty else { return }
             polling = Task { [weak self] in
                 while !Task.isCancelled {

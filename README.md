@@ -2,7 +2,7 @@
 
 A Dynamic Island for the MacBook notch, a system dashboard in the menu bar, and widgets on the lock screen.
 
-- **Version:** 1.2.0
+- **Version:** 1.3.0
 - **Interactive demo:** [freethenotch.nqnhut92.top](https://freethenotch.nqnhut92.top)
 - **Support:** [Ko-fi](https://ko-fi.com/nqnhut92) · [Vietnam QR](https://freethenotch.nqnhut92.top/#support-vn)
 
@@ -16,7 +16,7 @@ A Dynamic Island for the MacBook notch, a system dashboard in the menu bar, and 
 
 - **Notch:** media controls (a spinning record for Apple Music), calendar and reminders, clipboard history, timers, calculator and offline QR codes.
 - **Live activities:** Now Playing, timers, Caps Lock, volume, keyboard backlight, battery, Bluetooth, iPhone / iPad sync and AI session status.
-- **AI Usage:** Codex and Claude quota, reset times, local token totals, estimated API cost and 80% quota warnings.
+- **AI Usage:** Codex, Claude and Antigravity quota, reset times, local token totals, estimated API cost and 80% quota warnings.
 - **System dashboard:** CPU/GPU, memory, network, disks, battery and Keep Awake.
 - **Side Notch:** optional screen-edge controls for Wi-Fi, sound, Bluetooth and the system dashboard.
 - **Lock screen:** media, timers, battery and weather widgets, calendar events, reminders and optional artwork wallpaper.
@@ -71,6 +71,7 @@ FreeTheNotch builds on these open-source projects, under their licenses:
 - [Vorssaint](https://github.com/vorssaint/vorssaint-utils) (GPL-3.0-or-later): menu bar panel, SMC reader, calculator parser, and smooth mouse scrolling.
 - [DuoBar](https://github.com/Mikeli7666/DuoBar) (MIT): DuoGlyph layout, Wi-Fi monitoring and glyph hosting.
 - [CodeNotch](https://github.com/vinzdg/codenotch) (MIT): Side Notch shape, sizes and panel placement; AI usage pricing and streamed token accounting.
+- [CodexBar](https://github.com/steipete/CodexBar) (MIT): Antigravity 2.0 nested quota summary parsing and local language-server probing.
 - [LaunchAtLogin-Modern](https://github.com/sindresorhus/LaunchAtLogin-Modern) (MIT): Launch at login switch.
 - Lunar calendar astronomy from Jean Meeus, *Astronomical Algorithms* (2nd ed., 1998); the implementation is FreeTheNotch's own.
 - Inspirational quotes provided by [ZenQuotes API](https://zenquotes.io/).

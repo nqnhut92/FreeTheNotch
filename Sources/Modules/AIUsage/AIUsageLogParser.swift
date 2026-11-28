@@ -21,6 +21,8 @@ enum AIUsageLogParser {
         var model = "unknown"
         var sessionID: String?
         var lastTotal: Int?
+        /// Stable per-file scope used to deduplicate Antigravity `step_index` records without cross-file collisions.
+        var fileScope = ""
         private let fractionalDate: ISO8601DateFormatter = {
             let formatter = ISO8601DateFormatter()
             formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -46,10 +48,26 @@ enum AIUsageLogParser {
             context.model = model
             return nil
         }
+        func count(_ usage: [String: Any], _ key: String) -> Int { max(0, usage[key] as? Int ?? 0) }
+        // Antigravity transcript.jsonl `PLANNER_RESPONSE` rows carry disjoint `input_tokens` + `cache_read_tokens`.
+        // Follow-up responses in the same transcript can omit `model`; inherit the last seen model like Codex does.
+        if object["type"] as? String == "PLANNER_RESPONSE",
+            let rawDate = object["created_at"] as? String, let date = context.date(rawDate)
+        {
+            if let model = object["model"] as? String, !model.isEmpty { context.model = model }
+            let uncached = count(object, "input_tokens")
+            let cacheRead = count(object, "cache_read_tokens")
+            let output = count(object, "output_tokens")
+            guard uncached + cacheRead + output > 0 else { return nil }
+            let key = (object["step_index"] as? Int).map { "antigravity:\(context.fileScope):\($0)" }
+            return Record(
+                timestamp: date, model: context.model,
+                inputTokens: uncached + cacheRead, outputTokens: output,
+                cacheReadTokens: cacheRead, cacheWriteTokens: 0, deduplicationKey: key)
+        }
         guard let rawDate = object["timestamp"] as? String, let date = context.date(rawDate) else {
             return nil
         }
-        func count(_ usage: [String: Any], _ key: String) -> Int { max(0, usage[key] as? Int ?? 0) }
         if object["type"] as? String == "event_msg", payload?["type"] as? String == "token_count",
             let info = payload?["info"] as? [String: Any], let usage = info["last_token_usage"] as? [String: Any]
         {
@@ -93,6 +111,7 @@ enum AIUsageLogParser {
             let modified = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             if let modified, modified < weekStart { continue }
             var context = Context()
+            context.fileScope = file.path
             try stream(file) { data in
                 guard let record = parseLine(data, context: &context), record.timestamp <= now,
                     record.timestamp >= weekStart

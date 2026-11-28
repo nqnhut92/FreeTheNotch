@@ -94,10 +94,13 @@ final class SettingsStore: ObservableObject {
     /// Hidden page raw values; at least one page remains visible.
     @Published var hiddenNotchTabsRaw = ""
     @Published var codexUsageEnabled = true {
-        didSet { synchronizeAIUsageVisibility(wasEnabled: oldValue || claudeUsageEnabled) }
+        didSet { synchronizeAIUsageVisibility(wasEnabled: oldValue || claudeUsageEnabled || antigravityUsageEnabled) }
     }
     @Published var claudeUsageEnabled = true {
-        didSet { synchronizeAIUsageVisibility(wasEnabled: oldValue || codexUsageEnabled) }
+        didSet { synchronizeAIUsageVisibility(wasEnabled: oldValue || codexUsageEnabled || antigravityUsageEnabled) }
+    }
+    @Published var antigravityUsageEnabled = true {
+        didSet { synchronizeAIUsageVisibility(wasEnabled: oldValue || codexUsageEnabled || claudeUsageEnabled) }
     }
 
     @Published var aiLiveActivitiesEnabled = true
@@ -189,6 +192,7 @@ final class SettingsStore: ObservableObject {
         PersistedSetting("hiddenNotchTabs", \.hiddenNotchTabsRaw),
         PersistedSetting("codexUsageEnabled", \.codexUsageEnabled),
         PersistedSetting("claudeUsageEnabled", \.claudeUsageEnabled),
+        PersistedSetting("antigravityUsageEnabled", \.antigravityUsageEnabled),
         PersistedSetting("aiLiveActivitiesEnabled", \.aiLiveActivitiesEnabled),
         PersistedSetting("aiQuotaHUDEnabled", \.aiQuotaHUDEnabled),
         PersistedSetting("notchSkin", \.notchSkinRaw),
@@ -262,11 +266,17 @@ final class SettingsStore: ObservableObject {
         set { notchTabOrderRaw = Self.storedOrder([.home] + newValue.filter { $0 != .home }) }
     }
     var enabledAIUsageProviders: [AIUsageProvider] {
-        AIUsageProvider.allCases.filter { $0 == .codex ? codexUsageEnabled : claudeUsageEnabled }
+        AIUsageProvider.allCases.filter {
+            switch $0 {
+            case .codex: return codexUsageEnabled
+            case .claude: return claudeUsageEnabled
+            case .antigravity: return antigravityUsageEnabled
+            }
+        }
     }
 
     private func synchronizeAIUsageVisibility(wasEnabled: Bool) {
-        let isEnabled = codexUsageEnabled || claudeUsageEnabled
+        let isEnabled = codexUsageEnabled || claudeUsageEnabled || antigravityUsageEnabled
         if !isEnabled {
             setNotchTabVisible(.aiUsage, isVisible: false)
         } else if !wasEnabled {

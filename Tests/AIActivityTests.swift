@@ -109,10 +109,74 @@ struct AIActivityTests {
         let defaults = AIUsageDirectories(home: home, environment: [:])
         #expect(defaults.logRoots[.codex]?.path == "/fixture/home/.codex/sessions")
         #expect(defaults.claudeSessions.path == "/fixture/home/.claude/sessions")
+        #expect(defaults.logRoots[.antigravity]?.path == "/fixture/home/.gemini/antigravity/brain")
         let custom = AIUsageDirectories(
-            home: home, environment: ["CODEX_HOME": "/profiles/codex", "CLAUDE_CONFIG_DIR": "/profiles/claude"])
+            home: home,
+            environment: [
+                "CODEX_HOME": "/profiles/codex", "CLAUDE_CONFIG_DIR": "/profiles/claude",
+                "GEMINI_CLI_HOME": "/profiles/gemini",
+            ])
         #expect(custom.logRoots[.codex]?.path == "/profiles/codex/sessions")
         #expect(custom.logRoots[.claude]?.path == "/profiles/claude/projects")
+        #expect(custom.logRoots[.antigravity]?.path == "/profiles/gemini/antigravity/brain")
+    }
+
+    @Test func antigravityTranscriptLifecycleParsesWorkingWaitingDoneAndStopped() async throws {
+        let nowISO = Self.now.formatted(.iso8601)
+        let working = Data(
+            """
+            {"type":"USER_INPUT","status":"DONE","created_at":"\(nowISO)"}
+            {"type":"SYSTEM_MESSAGE","status":"DONE","created_at":"\(nowISO)"}
+            """.utf8)
+        #expect(AIActivityParser.antigravity(working)?.state == .working)
+
+        let runningTool = Data(
+            #"{"type":"GENERIC","status":"RUNNING","created_at":"\#(nowISO)"}"#.utf8)
+        let runningTurn = try #require(AIActivityParser.antigravity(runningTool))
+        #expect(runningTurn.state == .working)
+        #expect(runningTurn.hasRunningStep)
+
+        let askUser = Data(
+            #"{"type":"PLANNER_RESPONSE","status":"DONE","created_at":"\#(nowISO)","tool_calls":[{"name":"ask_question"}]}"#
+                .utf8)
+        #expect(AIActivityParser.antigravity(askUser)?.state == .waiting)
+
+        let done = Data(
+            #"{"type":"PLANNER_RESPONSE","status":"DONE","created_at":"\#(nowISO)","content":"All set"}"#.utf8)
+        #expect(AIActivityParser.antigravity(done)?.state == .completed)
+
+        let canceled = Data(
+            #"{"type":"GENERIC","status":"CANCELED","created_at":"\#(nowISO)"}"#.utf8)
+        #expect(AIActivityParser.antigravity(canceled)?.state == .stopped)
+
+        // End-to-end discovery through `<brain>/<conversation-id>/.system_generated/logs/transcript.jsonl`.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let logDir = root.appendingPathComponent("conv-abc/.system_generated/logs", isDirectory: true)
+        try FileManager.default.createDirectory(at: logDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let transcript = logDir.appendingPathComponent("transcript.jsonl")
+        try runningTool.write(to: transcript)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Self.now.addingTimeInterval(-30)], ofItemAtPath: transcript.path)
+
+        let reader = AIActivityReader(
+            roots: [.antigravity: root], claudeSessions: root.appendingPathComponent("none"))
+        let active = await reader.read(providers: [.antigravity], now: Self.now)
+        #expect(active.count == 1)
+        #expect(active.first?.id == "antigravity.conv-abc")
+        #expect(active.first?.provider == .antigravity)
+        #expect(active.first?.state == .working)
+
+        // A slow reply whose `created_at` started 10s earlier still shows Done for 4s once written to disk.
+        let startedEarlier = Self.now.addingTimeInterval(-10).formatted(.iso8601)
+        let slowDone = Data(
+            #"{"type":"PLANNER_RESPONSE","status":"DONE","created_at":"\#(startedEarlier)","content":"Finished"}"#.utf8)
+        try slowDone.write(to: transcript)
+        try FileManager.default.setAttributes([.modificationDate: Self.now], ofItemAtPath: transcript.path)
+        let justDone = await reader.read(providers: [.antigravity], now: Self.now.addingTimeInterval(2))
+        #expect(justDone.first?.state == .completed)
+        let expiredDone = await reader.read(providers: [.antigravity], now: Self.now.addingTimeInterval(4.5))
+        #expect(expiredDone.isEmpty)
     }
 
     @Test func aLongCodexTurnWithoutLifecycleInItsTailStaysVisibleWhileOpen() async throws {

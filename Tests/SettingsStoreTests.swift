@@ -48,7 +48,7 @@ struct SettingsStoreTests {
         let restored = SettingsStore(defaults: suite.defaults)
         #expect(!restored.aiLiveActivitiesEnabled)
         #expect(!restored.aiQuotaHUDEnabled)
-        #expect(restored.codexUsageEnabled && restored.claudeUsageEnabled)
+        #expect(restored.codexUsageEnabled && restored.claudeUsageEnabled && restored.antigravityUsageEnabled)
     }
 
     @Test func loadsStoredValues() {
@@ -262,6 +262,8 @@ struct SettingsStoreTests {
         #expect(store.visibleNotchTabs.first == .home)
         store.codexUsageEnabled = false
         store.claudeUsageEnabled = false
+        #expect(store.isNotchTabVisible(.aiUsage))
+        store.antigravityUsageEnabled = false
         #expect(!store.isNotchTabVisible(.aiUsage))
         store.claudeUsageEnabled = true
         #expect(store.isNotchTabVisible(.aiUsage))
