@@ -240,6 +240,7 @@ enum AntigravityParser {
         case signInRequired
         case ineligible
         case network
+        case unsupportedCLI
         case failed
     }
 
@@ -257,6 +258,8 @@ enum AntigravityParser {
     /// Maps raw `agy` stderr to a safe category without leaking emails, URLs or paths.
     static func classifyCLIFailure(stderr: String) -> CLIPrintFailure {
         let lowered = stderr.lowercased()
+        // Checked first: the usage text `agy` prints after this line mentions timeouts and connections.
+        if lowered.contains("flags provided but not defined") { return .unsupportedCLI }
         let signInMarkers = [
             "not logged in", "not signed in", "unauthenticated", "authentication required",
             "login required", "please log in", "please sign in", "select login method",

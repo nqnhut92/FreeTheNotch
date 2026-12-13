@@ -125,6 +125,7 @@ actor AntigravityClient {
                 case .signInRequired: result.quotaMessage = AIUsageError.antigravitySignInCLIInstruction
                 case .ineligible: result.quotaMessage = AIUsageError.antigravityIneligibleInstruction
                 case .network: result.quotaMessage = AIUsageError.network.localizedDescription
+                case .unsupportedCLI: result.quotaMessage = AIUsageError.antigravityUpdateCLIInstruction
                 case .failed: result.quotaMessage = AIUsageError.unavailable.localizedDescription
                 }
                 result.logsMessage = "No local usage logs"
@@ -181,12 +182,28 @@ actor AntigravityClient {
         return AntigravityParser.parseAppStorageIdentity(data)
     }
 
-    private static func liveRunCLIUsageReport() async -> CLIReportOutcome {
-        await Task.detached(priority: .utility) { runCLIUsageReportSync() }.value
+    /// Arguments for a quota read. `agy` connects every MCP server configured under `~/.gemini` as it starts and
+    /// has no option to skip that, so the read gets an empty config folder of its own. `--gemini_dir` is missing
+    /// from `agy --help`; a build without it exits on the unknown flag before connecting anywhere. Never retry
+    /// without it.
+    private static func usageReportArguments(workDirectory: URL) -> [String] {
+        let configDirectory = workDirectory.appendingPathComponent("gemini", isDirectory: true)
+        return [
+            "-p", "/usage", "--output-format", "json", "--print-timeout", "30s",
+            "--gemini_dir=\(configDirectory.path)",
+        ]
     }
 
-    private static func runCLIUsageReportSync() -> CLIReportOutcome {
-        guard let binary = resolveCLIBinary() else { return .notInstalled }
+    private static func liveRunCLIUsageReport() async -> CLIReportOutcome {
+        await runCLIUsageReport(binary: resolveCLIBinary())
+    }
+
+    static func runCLIUsageReport(binary: String?) async -> CLIReportOutcome {
+        await Task.detached(priority: .utility) { runCLIUsageReportSync(binary: binary) }.value
+    }
+
+    private static func runCLIUsageReportSync(binary: String?) -> CLIReportOutcome {
+        guard let binary else { return .notInstalled }
 
         let tempDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ftn-agy-\(UUID().uuidString)", isDirectory: true)
@@ -216,7 +233,7 @@ actor AntigravityClient {
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: binary)
-        process.arguments = ["-p", "/usage", "--output-format", "json", "--print-timeout", "30s"]
+        process.arguments = usageReportArguments(workDirectory: tempDirectory)
         process.environment = environment
         process.currentDirectoryURL = tempDirectory
 

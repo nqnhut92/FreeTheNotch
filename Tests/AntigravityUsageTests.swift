@@ -351,6 +351,53 @@ struct AntigravityUsageTests {
             AntigravityParser.parseAppStorageIdentity(Data(#"{"agy.onboarding.lastLoginUsername":""}"#.utf8)) == nil)
     }
 
+    @Test func quotaReadGivesAgyAnEmptyConfigFolderThatIsRemovedAfterwards() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        // Stands in for `agy` and reports the arguments it was started with.
+        let fake = root.appendingPathComponent("agy")
+        try "#!/bin/sh\nprintf '%s\\n' \"$@\"\n".write(to: fake, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
+
+        guard
+            case .output(let stdout, _, let exitCode, _) = await AntigravityClient.runCLIUsageReport(binary: fake.path)
+        else {
+            Issue.record("The fake agy did not run")
+            return
+        }
+        #expect(exitCode == 0)
+        let arguments = String(decoding: stdout, as: UTF8.self).split(separator: "\n").map(String.init)
+        #expect(arguments.starts(with: ["-p", "/usage", "--output-format", "json"]))
+
+        let flag = "--gemini_dir="
+        let path = try #require(arguments.first { $0.hasPrefix(flag) }).dropFirst(flag.count)
+        let configDirectory = URL(fileURLWithPath: String(path))
+        let workDirectory = configDirectory.deletingLastPathComponent()
+        #expect(configDirectory.lastPathComponent == "gemini")
+        #expect(workDirectory.lastPathComponent.hasPrefix("ftn-agy-"))
+        #expect(!FileManager.default.fileExists(atPath: workDirectory.path))
+    }
+
+    @Test func agyWithoutTheConfigFolderFlagAsksForAnUpdateInsteadOfReportingANetworkError() async {
+        // The usage text printed after the first line mentions a timeout and a connection.
+        let stderr = """
+            flags provided but not defined: -gemini_dir
+            Usage of antigravity:
+              --print-timeout     Optional time limit for print mode
+              --remote-control    Create a remote connection for the CLI session
+            """
+        #expect(AntigravityParser.classifyCLIFailure(stderr: stderr) == .unsupportedCLI)
+
+        let client = AntigravityClient(
+            discoverServers: { [] },
+            runCLI: { .output(stdout: Data(), stderr: stderr, exitCode: 2, timedOut: false) },
+            loadIdentity: { nil })
+        let snapshot = await client.snapshot(now: Self.now, calendar: .current, pricing: AIUsagePricing())
+        #expect(snapshot.quotaRows.isEmpty)
+        #expect(snapshot.quotaMessage == AIUsageError.antigravityUpdateCLIInstruction)
+    }
+
     @Test func cliBinaryResolutionRespectsExplicitOverrideAndKnownLocations() {
         #expect(
             AntigravityClient.resolveCLIBinary(

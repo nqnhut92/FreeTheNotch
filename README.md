@@ -2,7 +2,7 @@
 
 A Dynamic Island for the MacBook notch, a system dashboard in the menu bar, and widgets on the lock screen.
 
-- **Version:** 1.3.0
+- **Version:** 1.3.1
 - **Interactive demo:** [freethenotch.nqnhut92.top](https://freethenotch.nqnhut92.top)
 - **Support:** [Ko-fi](https://ko-fi.com/nqnhut92) · [Vietnam QR](https://freethenotch.nqnhut92.top/#support-vn)
 

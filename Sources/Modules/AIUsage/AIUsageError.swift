@@ -12,6 +12,8 @@ enum AIUsageError: LocalizedError, Equatable {
     /// Antigravity quota requires the official `agy` CLI when the desktop app does not expose a local token.
     static let antigravityInstallCLIInstruction =
         "Install “agy” (brew install --cask antigravity-cli) and sign in, then refresh."
+    static let antigravityUpdateCLIInstruction =
+        "Update “agy” (brew upgrade --cask antigravity-cli), then refresh."
     static let antigravitySignInCLIInstruction = "Run “agy” in Terminal to sign in, then refresh."
     static let antigravityIneligibleInstruction = "This account is not eligible for Antigravity."
 
